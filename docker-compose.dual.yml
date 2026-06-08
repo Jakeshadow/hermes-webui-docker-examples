@@ -1,0 +1,51 @@
+# Two-container Hermes WebUI — agent + WebUI isolation
+# https://hermesdocker.com
+
+services:
+  hermes-agent:
+    image: ghcr.io/nesquena/hermes-agent:latest
+    container_name: hermes-agent
+    hostname: hermes-agent
+    restart: unless-stopped
+    ports:
+      - "8642:8642"
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+    volumes:
+      - ~/.hermes/hermes-agent:/app
+      - ~/.hermes:/root/.hermes
+    networks:
+      - hermes-net
+
+  hermes-webui:
+    image: ghcr.io/nesquena/hermes-webui:latest
+    container_name: hermes-webui
+    hostname: hermes-webui
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    environment:
+      - WANTED_UID=${WANTED_UID:-1000}
+      - WANTED_GID=${WANTED_GID:-1000}
+      - HERMES_AGENT_URL=http://hermes-agent:8642
+      - HERMES_WEBUI_PASSWORD=${HERMES_WEBUI_PASSWORD:-}
+    volumes:
+      - ~/.hermes:/home/hermeswebui/.hermes
+      - ~/.hermes/hermes-agent:/home/hermeswebui/.hermes/hermes-agent
+      - ~/workspace:/workspace
+    networks:
+      - hermes-net
+    depends_on:
+      hermes-agent:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8787/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+networks:
+  hermes-net:
+    driver: bridge

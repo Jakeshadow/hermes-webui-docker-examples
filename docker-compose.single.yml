@@ -1,0 +1,32 @@
+# Single-container Hermes WebUI — simplest setup
+# https://hermesdocker.com
+
+services:
+  hermes-webui:
+    image: ghcr.io/nesquena/hermes-webui:latest
+    container_name: hermes-webui
+    hostname: hermes-webui
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    environment:
+      - WANTED_UID=${WANTED_UID:-1000}
+      - WANTED_GID=${WANTED_GID:-1000}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - HERMES_WEBUI_PASSWORD=${HERMES_WEBUI_PASSWORD:-}
+    volumes:
+      - ~/.hermes:/home/hermeswebui/.hermes
+      - ~/workspace:/workspace
+    networks:
+      - hermes-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8787/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+networks:
+  hermes-net:
+    driver: bridge
